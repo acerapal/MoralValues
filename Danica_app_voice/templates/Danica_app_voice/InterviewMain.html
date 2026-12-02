@@ -1,0 +1,294 @@
+{% extends "global/Page.html" %}
+{% block content %}
+
+<h3>{{ ui.title }}</h3>
+
+<textarea id="interview-ui-data" hidden>{{ ui_text_json }}</textarea>
+
+<div
+  id="chat-history"
+  class="border rounded p-3 mb-3"
+  style="max-height: 300px; overflow-y: auto"
+>
+  {% for entry in conversation %}
+  <div class="mb-3">
+    <p class="interviewer">
+      <strong>{{ ui.interviewer }}:</strong> {{ entry.question }}
+    </p>
+    {% if entry.answer %}
+    <p class="participant"><strong>{{ ui.you }}:</strong> {{ entry.answer }}</p>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+
+<input type="hidden" id="voice_answer" name="voice_answer" />
+
+<div id="transcript-review" class="card mt-3" style="display: none">
+  <div class="card-body">
+    <strong>{{ ui.transcript_title }}</strong>
+    <p id="transcript-text" class="mb-2" style="white-space: pre-wrap"></p>
+    <div class="text-muted small mt-2">
+      {{ ui.transcript_help }}
+    </div>
+  </div>
+</div>
+
+<div class="mt-3 text-center">
+  <button id="recordButton" type="button" class="btn btn-secondary btn-lg">
+    {{ ui.start_recording }}
+  </button>
+
+  <span id="recordingSaved" style="display: none; margin-left: 10px">
+    {{ ui.recording_saved }} (<span id="recordDuration"></span>s)
+    <button
+      id="listenBackBtn"
+      type="button"
+      class="btn btn-sm btn-outline-info"
+      style="margin-left: 8px"
+    >
+      {{ ui.listen_back }}
+    </button>
+  </span>
+
+  <audio id="playback" style="display: none"></audio>
+</div>
+
+<div class="mt-4 text-center">
+  <button
+    id="submit-button"
+    type="submit"
+    class="btn btn-primary btn-lg"
+    disabled
+  >
+    {{ ui.submit }}
+  </button>
+
+  <div
+    id="transcribing-message"
+    class="text-muted mt-2"
+    style="display: none; font-size: 0.9em"
+  >
+    {{ ui.transcribing }}
+  </div>
+
+  <div id="loading-spinner" class="mt-3" style="display: none">
+    <div class="spinner-border text-secondary" role="status">
+      <span class="visually-hidden">{{ ui.loading }}</span>
+    </div>
+    <div>{{ ui.generating }}</div>
+  </div>
+</div>
+
+<style>
+  #chat-history p {
+    margin-bottom: 0.3em;
+  }
+  .interviewer {
+    background: #f0f0f0;
+    padding: 8px;
+    border-radius: 8px;
+  }
+  .participant {
+    background: #d4f7d4;
+    padding: 8px;
+    border-radius: 8px;
+    margin-left: 10px;
+  }
+  .recording-active {
+    background-color: #dc3545 !important;
+    color: #fff;
+    animation: pulse 1s infinite;
+  }
+  @keyframes pulse {
+    0% {
+      box-shadow: 0 0 5px rgba(220, 53, 69, 0.5);
+    }
+    50% {
+      box-shadow: 0 0 20px rgba(220, 53, 69, 0.9);
+    }
+    100% {
+      box-shadow: 0 0 5px rgba(220, 53, 69, 0.5);
+    }
+  }
+</style>
+
+<script>
+  const UI = JSON.parse(
+    document.getElementById('interview-ui-data').value
+  );
+  const LANGUAGE = '{{ language }}';
+  const recordButton = document.getElementById('recordButton');
+  const submitButton = document.getElementById('submit-button');
+  const savedMessage = document.getElementById('recordingSaved');
+  const listenBackBtn = document.getElementById('listenBackBtn');
+  const playback = document.getElementById('playback');
+  const transcribingMsg = document.getElementById('transcribing-message');
+  const spinner = document.getElementById('loading-spinner');
+  const voiceAnswer = document.getElementById('voice_answer');
+  const transcriptReview = document.getElementById('transcript-review');
+  const transcriptText = document.getElementById('transcript-text');
+  const chatHistory = document.getElementById('chat-history');
+
+  let mediaRecorder;
+  let audioChunks = [];
+  let isRecording = false;
+  let isProcessingTranscript = false;
+  let isPlaying = false;
+  let timer;
+  let recordedTime = 0;
+
+  chatHistory.scrollTop = chatHistory.scrollHeight;
+
+  function updateSubmitButtonState() {
+    submitButton.disabled =
+      isRecording || isProcessingTranscript || !voiceAnswer.value.trim();
+  }
+
+  recordButton.addEventListener('click', async (event) => {
+    event.preventDefault();
+
+    if (isRecording) {
+      recordButton.disabled = true;
+      clearInterval(timer);
+      isRecording = false;
+      recordButton.classList.remove('recording-active');
+      recordButton.textContent = UI.start_recording;
+      mediaRecorder.stop();
+      updateSubmitButtonState();
+      return;
+    }
+
+    recordButton.disabled = true;
+    try {
+      if (!mediaRecorder) {
+        if (!navigator.mediaDevices?.getUserMedia) {
+          throw new Error(UI.microphone_denied);
+        }
+        if (typeof MediaRecorder === 'undefined') {
+          throw new Error(UI.recording_error);
+        }
+
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        mediaRecorder = new MediaRecorder(stream);
+        mediaRecorder.addEventListener('dataavailable', (dataEvent) => {
+          audioChunks.push(dataEvent.data);
+        });
+
+        mediaRecorder.addEventListener('stop', () => {
+          const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+          audioChunks = [];
+          playback.src = URL.createObjectURL(audioBlob);
+
+          document.getElementById('recordDuration').textContent = recordedTime;
+          savedMessage.style.display = 'inline';
+          playback.style.display = 'none';
+
+          isProcessingTranscript = true;
+          updateSubmitButtonState();
+          transcribingMsg.style.display = 'block';
+
+          const formData = new FormData();
+          formData.append('audio', audioBlob, 'recording.webm');
+          formData.append('language', LANGUAGE);
+
+          fetch('/transcribe-voice', {
+            method: 'POST',
+            body: formData,
+          })
+            .then(async (response) => {
+              const data = await response.json();
+              if (!response.ok) {
+                throw new Error(data.error || UI.transcribe_failed);
+              }
+              return data;
+            })
+            .then((data) => {
+              if (!data.transcript) {
+                throw new Error(UI.transcribe_failed);
+              }
+              voiceAnswer.value = data.transcript;
+              transcriptText.textContent = data.transcript;
+              transcriptReview.style.display = 'block';
+              updateSubmitButtonState();
+            })
+            .catch((err) => {
+              console.error('Audio transcription failed:', err);
+              alert(err.message || UI.transcribe_failed);
+            })
+            .finally(() => {
+              isProcessingTranscript = false;
+              recordButton.disabled = false;
+              recordButton.textContent = UI.record_again;
+              transcribingMsg.style.display = 'none';
+              updateSubmitButtonState();
+            });
+        });
+      }
+
+      audioChunks = [];
+      voiceAnswer.value = '';
+      transcriptText.textContent = '';
+      transcriptReview.style.display = 'none';
+      savedMessage.style.display = 'none';
+
+      mediaRecorder.start();
+      isRecording = true;
+      recordedTime = 0;
+      recordButton.textContent = UI.stop_recording;
+      recordButton.classList.add('recording-active');
+      timer = setInterval(() => recordedTime++, 1000);
+      recordButton.disabled = false;
+      updateSubmitButtonState();
+    } catch (error) {
+      console.error('Could not start audio recording:', error);
+      alert(
+        error.message === UI.microphone_denied
+          ? UI.microphone_denied
+          : UI.recording_error
+      );
+      recordButton.disabled = false;
+    }
+  });
+
+  listenBackBtn.addEventListener('click', () => {
+    if (!isPlaying) {
+      playback.play();
+      listenBackBtn.textContent = UI.stop_listening;
+      isPlaying = true;
+    } else {
+      playback.pause();
+      playback.currentTime = 0;
+      listenBackBtn.textContent = UI.listen_back;
+      isPlaying = false;
+    }
+  });
+  playback.addEventListener('ended', () => {
+    listenBackBtn.textContent = UI.listen_back;
+    isPlaying = false;
+  });
+
+  const form =
+    document.querySelector('form.otree-form') || document.querySelector('form');
+  if (form) {
+    form.addEventListener('submit', (event) => {
+      if (isProcessingTranscript) {
+        event.preventDefault();
+        alert(UI.wait_transcription);
+        return;
+      }
+      if (isRecording || !voiceAnswer.value.trim()) {
+        event.preventDefault();
+        alert(UI.answer_required);
+        return;
+      }
+
+      submitButton.disabled = true;
+      spinner.style.display = 'block';
+      setTimeout(() => form.submit(), 300);
+      event.preventDefault();
+    });
+  }
+</script>
+
+{% endblock %}

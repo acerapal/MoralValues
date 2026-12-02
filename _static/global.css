@@ -1,0 +1,44 @@
+textarea {
+  height: 200px !important;
+  resize: vertical;
+  width: 100%;
+  font-size: 18px !important;
+  font-family: sans-serif;
+  padding: 10px;
+  box-sizing: border-box;
+}
+
+body {
+  font-size: 22px;
+  line-height: 1.6;
+  color-scheme: light;
+}
+
+#progress-container {
+  width: 100%;
+  background-color: #e6e6e6;
+  border-radius: 8px;
+  height: 14px;
+  margin-bottom: 20px; /* space before page content */
+  overflow: hidden;
+}
+
+#progress-bar {
+  height: 100%;
+  background-color: #4caf50; /* green or match your theme */
+  border-radius: 8px;
+  transition: width 0.3s ease;
+}
+
+.exit-card {
+  max-width: 620px;
+  margin: 2rem auto;
+  padding: 1.75rem 2rem;
+  background: #fafafa;
+  border: 1px solid #e6e6e6;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+.exit-card h3 {
+  margin-top: 0;
+}

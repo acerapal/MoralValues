@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Study Config</title>
+<link rel="stylesheet" href="/static/bootstrap5/css/bootstrap.min.css">
+<script src="/static/sortable.min.js"></script>
+<style>
+  .toast-msg { position: fixed; top: 70px; right: 16px; padding: 10px 18px; border-radius: 4px; color: #fff; font-weight: 500; z-index: 999; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+  .toast-msg.show { opacity: 1; }
+  .toast-msg.ok { background: #27ae60; }
+  .toast-msg.err { background: #c0392b; }
+
+  .cfg-layout { display: flex; min-height: calc(100vh - 56px); }
+  .cfg-sidebar { width: 200px; background: #fff; border-right: 1px solid #dee2e6; padding: 12px 0; flex-shrink: 0; position: sticky; top: 56px; height: calc(100vh - 56px); overflow-y: auto; }
+  .cfg-sidebar a { display: block; padding: 8px 20px; text-decoration: none; color: #555; border-left: 3px solid transparent; font-size: 14px; }
+  .cfg-sidebar a:hover { background: #f0f0f0; }
+  .cfg-sidebar a.active { color: #212529; font-weight: 600; border-left-color: #0d6efd; background: #e8f0fe; }
+
+  .cfg-main { flex: 1; padding: 24px; max-width: 900px; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  .cfg-main fieldset { border: 1px solid #dee2e6; border-radius: 6px; padding: 16px 20px; margin-bottom: 20px; background: #fff; }
+  .cfg-main legend { font-weight: 600; font-size: 15px; padding: 0 6px; color: #212529; }
+
+  .cfg-main label { display: block; font-weight: 500; margin-bottom: 4px; margin-top: 12px; font-size: 14px; }
+  .cfg-main label:first-child, .list-item > label:first-of-type { margin-top: 0; }
+  .cfg-main input[type="text"], .cfg-main input[type="number"], .cfg-main select, .cfg-main textarea {
+    width: 100%; padding: 6px 8px; border: 1px solid #ced4da; border-radius: 4px; font-size: 13px; font-family: inherit;
+  }
+  .cfg-main input[type="color"] { width: 60px; height: 32px; padding: 2px; cursor: pointer; border: 1px solid #ced4da; border-radius: 4px; }
+  .cfg-main textarea { min-height: 80px; resize: vertical; }
+  .cfg-main select { background: #fff; }
+  .inline-group { display: flex; gap: 12px; align-items: start; margin-top: 12px; }
+  .inline-group > div { flex: 1; }
+  .inline-group label { margin-top: 0; }
+
+  .help { font-size: 12px; color: #6c757d; margin-top: 2px; }
+  .help code { background: #f1f3f5; padding: 1px 4px; border-radius: 3px; font-size: 11px; word-break: break-all; }
+  .required-banner { background: #fff8e1; border: 1px solid #ffe082; border-left: 4px solid #ff9800; border-radius: 6px; padding: 10px 14px; margin-bottom: 16px; font-size: 13px; color: #5f4300; }
+  .mode-note { background: #eef4fb; border: 1px solid #cfe0f3; border-left: 4px solid #4a90d9; border-radius: 6px; padding: 10px 14px; margin-bottom: 16px; font-size: 13px; color: #22384d; }
+  .tab-panel.mode-disabled fieldset { opacity: 0.5; pointer-events: none; }
+  .cfg-sidebar a.mode-off { color: #adb5bd; }
+  label .req { color: #d32f2f; font-weight: 700; margin-left: 3px; }
+
+  .list-controls { margin-bottom: 8px; }
+  .guide-body { max-width: 760px; color: #2a2a2a; }
+  .guide-hero h2 { font-size: 22px; font-weight: 700; margin: 0 0 6px; }
+  .guide-hero p { color: #555; font-size: 14px; line-height: 1.6; margin: 0; }
+  .guide-jump { position: sticky; top: 56px; z-index: 5; display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 0; margin: 0 0 18px; background: #fff; border-bottom: 1px solid #e9ecef; }
+  .guide-jump a { font-size: 12px; padding: 4px 11px; border: 1px solid #dde1e6; border-radius: 999px; color: #495057; text-decoration: none; background: #fff; cursor: pointer; }
+  .guide-jump a:hover { border-color: #0d6efd; color: #0d6efd; }
+  .g-section { background: #fff; border: 1px solid #e6e6e6; border-radius: 8px; padding: 16px 22px 18px; margin-bottom: 14px; scroll-margin-top: 116px; }
+  .g-section h3 { font-size: 16px; font-weight: 700; margin: 0 0 10px; padding-left: 10px; border-left: 3px solid #0d6efd; }
+  .g-section > p { font-size: 13.5px; line-height: 1.6; color: #495057; margin: 0 0 12px; }
+  .g-field { padding: 9px 0; border-top: 1px solid #f2f2f2; }
+  .g-field:first-of-type { border-top: none; padding-top: 2px; }
+  .g-term { font-weight: 600; color: #1c2733; font-size: 13.5px; }
+  .g-field p { margin: 2px 0 0; font-size: 13.5px; line-height: 1.55; color: #555; }
+  .guide-body code { background: #eef1f4; padding: 1px 5px; border-radius: 3px; font-size: 12px; word-break: break-word; color: #222; }
+  .g-callout { background: #fff8e1; border: 1px solid #ffe082; border-left: 4px solid #ff9800; border-radius: 6px; padding: 10px 14px; margin: 12px 0 0; font-size: 13px; line-height: 1.55; color: #5f4300; }
+  .list-item { border: 1px solid #e0e0e0; border-radius: 4px; padding: 12px 80px 12px 12px; margin-bottom: 8px; background: #fafafa; position: relative; }
+  .list-item.locked { border-style: dashed; background: #f1f3f5; }
+  .list-item.locked label { color: #495057; }
+  .locked-tag { position: absolute; top: 10px; right: 12px; font-size: 11px; color: #6c757d; background: #e0e0e0; padding: 1px 8px; border-radius: 3px; }
+  .list-item-actions { position: absolute; top: 8px; right: 8px; }
+  .remove-btn { background: none; border: 1px solid #ced4da; border-radius: 3px; padding: 2px 8px; cursor: pointer; color: #6c757d; font-size: 12px; }
+  .remove-btn:hover { border-color: #dc3545; color: #dc3545; background: #fff5f5; }
+  .drag-handle { cursor: grab; color: #bbb; padding: 0 6px; font-size: 16px; line-height: 1; letter-spacing: 2px; user-select: none; }
+  .drag-handle:hover { color: #888; }
+  .sortable-ghost { opacity: 0.4; }
+  .sortable-chosen { box-shadow: 0 2px 8px rgba(0,0,0,0.12); }
+
+  .collapsible-header { display: flex; align-items: center; gap: 10px; cursor: pointer; padding: 4px 90px 4px 0; user-select: none; }
+  .collapsible-header .item-title { font-weight: 500; font-size: 14px; }
+  .collapsible-header .item-tag { font-size: 11px; padding: 1px 7px; border-radius: 3px; background: #e9ecef; color: #555; }
+  .collapsible-header .expand-arrow { display: inline-block; width: 0; height: 0; border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-left: 6px solid #adb5bd; transition: transform 0.15s; }
+  .list-item.open .collapsible-header .expand-arrow { transform: rotate(90deg); }
+  .collapsible-body { display: none; padding-top: 10px; border-top: 1px solid #eee; margin-top: 8px; }
+  .list-item.open .collapsible-body { display: block; }
+  .collapsible-body > .inline-group:first-child { margin-top: 0; }
+
+  .checkbox-row { display: flex; align-items: center; gap: 6px; margin-top: 12px; }
+  .checkbox-row input[type="checkbox"] { width: auto; }
+  .checkbox-row label { margin: 0; }
+
+  .cfg-loading { text-align: center; padding: 60px; font-size: 16px; color: #6c757d; }
+
+  .cfg-actions { display: flex; gap: 8px; align-items: center; }
+
+  .adv-toggle { cursor: pointer; color: #6c757d; font-size: 13px; margin-top: 14px; user-select: none; }
+  .adv-toggle:hover { color: #495057; }
+  .adv-toggle::before { content: '+ Show '; }
+  .adv-toggle.open::before { content: '- Hide '; }
+  .adv-section { display: none; border-top: 1px dashed #dee2e6; margin-top: 8px; padding-top: 8px; }
+
+</style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-sm navbar-dark bg-dark sticky-top" id="top_menu">
+  <div class="container-fluid">
+    <a class="navbar-brand" href="/">oTree</a>
+    <div class="navbar-collapse collapse">
+      <ul class="navbar-nav">
+        <li class="nav-item"><a class="nav-link" href="/demo">Demo</a></li>
+        <li class="nav-item"><a class="nav-link" href="/sessions">Sessions</a></li>
+        <li class="nav-item"><a class="nav-link" href="/rooms">Rooms</a></li>
+        <li class="nav-item"><a class="nav-link" href="/export">Data</a></li>
+        <li class="nav-item"><a class="nav-link" href="/server_check">Server Check</a></li>
+        <li class="nav-item"><a class="nav-link active" href="/config">Study Config</a></li>
+        <li class="nav-item"><a class="nav-link" href="/export-network-images">Network Images</a></li>
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<div id="toast" class="toast-msg"></div>
+
+<div class="cfg-layout">
+  <nav class="cfg-sidebar" id="sidebar">
+    <a href="#" data-tab="study" class="active">Study</a>
+    <a href="#" data-tab="recruitment">Recruitment</a>
+    <a href="#" data-tab="llm">AI Model</a>
+    <a href="#" data-tab="interview">Interview</a>
+    <a href="#" data-tab="extraction">Node Extraction</a>
+    <a href="#" data-tab="rating">Node Rating</a>
+    <a href="#" data-tab="canvas">Canvas</a>
+    <a href="#" data-tab="final">Final Network</a>
+    <a href="#" data-tab="guide" style="margin-top:8px; color:#0d6efd">Guide</a>
+    <hr style="margin:8px 16px">
+    <div class="cfg-actions" style="padding:4px 16px">
+      <button class="btn btn-sm btn-outline-secondary" onclick="downloadConfig()">Download</button>
+      <label class="btn btn-sm btn-outline-secondary" style="margin:0;cursor:pointer">Upload<input type="file" accept=".json" onchange="uploadConfig(event)" style="display:none"></label>
+    </div>
+    <div style="padding:8px 16px">
+      <button class="btn btn-sm btn-primary w-100" onclick="saveConfig()">Save Config</button>
+    </div>
+  </nav>
+
+  <div class="cfg-main" id="main">
+    <div class="cfg-loading" id="loading">Loading config...</div>
+
+    <!-- Study -->
+    <div class="tab-panel active" id="tab-study">
+      <fieldset>
+        <legend>Study mode</legend>
+        <label for="study_mode">How beliefs are collected</label>
+        <select id="study_mode" data-path="study.mode" onchange="applyStudyMode()">
+          <option value="interview">Interview - the AI extracts each participant's own beliefs</option>
+          <option value="predefined">Predefined beliefs - participants rate a fixed set of statements you write</option>
+        </select>
+        <div class="help">Sets which version of the study every participant goes through. In Predefined mode there is no interview, so the Interview tab and open extraction are not used.</div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Study</legend>
+        <label for="study_label">Study label</label>
+        <input type="text" id="study_label" data-path="study.label">
+        <div class="help">Internal name for this study run (e.g. "pilot_june_2026")</div>
+
+        <label for="study_consent_intro">Consent intro text</label>
+        <textarea id="study_consent_intro" data-path="study.consent_intro"></textarea>
+        <div class="help">Shown to participants on the consent page before they agree to take part</div>
+
+        <label for="study_consent_highlight">Consent highlight text</label>
+        <textarea id="study_consent_highlight" data-path="study.consent_highlight" rows="3"></textarea>
+        <div class="help">Highlighted below the intro (e.g. time estimate and compensation)</div>
+
+        <label for="study_consent_details">Consent details ("Read more")</label>
+        <textarea id="study_consent_details" data-path="study.consent_details" rows="8"></textarea>
+        <div class="help">The expandable "Read more" section on the consent page - ethics approval, risks, contact, and data handling. Edit this to match your own institution and study. Basic HTML is allowed (e.g. <code>&lt;p&gt;</code> paragraphs and <code>&lt;a href="mailto:..."&gt;</code> contact links).</div>
+      </fieldset>
+    </div>
+
+    <!-- Recruitment -->
+    <div class="tab-panel" id="tab-recruitment">
+      <fieldset>
+        <legend>Recruitment links (Prolific / CloudResearch)</legend>
+        <div class="required-banner">
+          <b>Required for a live study.</b> These are the links your recruitment platform
+          gives you to send participants back when they finish. Without the completion and
+          no-consent links, the study cannot return participants or confirm their payment.
+          Leave the sample values only for local testing.
+        </div>
+
+        <label for="study_completion_url">Completion link <span class="req">*</span></label>
+        <input type="text" id="study_completion_url" data-path="study.completion_url">
+        <div class="help">Where a participant goes after finishing successfully. On Prolific this is the completion URL for a "Completed" code (https://app.prolific.com/submissions/complete?cc=...); on CloudResearch it is the study Redirect URL.</div>
+
+        <label for="study_screenout_url">Screen-out link</label>
+        <input type="text" id="study_screenout_url" data-path="study.screenout_url">
+        <div class="help">Where a participant goes when they are screened out (they did not create enough statements to be usable). On Prolific, make a separate "Screen out" completion code so these are not approved as full completions. Leave blank to send them to the completion link instead.</div>
+
+        <label for="study_no_consent_url">No-consent link <span class="req">*</span></label>
+        <input type="text" id="study_no_consent_url" data-path="study.no_consent_url">
+        <div class="help">Where a participant goes if they decline consent and leave.</div>
+
+        <div class="help" style="margin-top:14px; line-height:1.5">
+          <b>Passing the participant ID:</b> add <code>participant_label</code> to your study link so
+          the platform fills in each participant's ID, e.g.
+          <code>https://YOUR-HOST/join/YOUR-ROOM?participant_label={{%PROLIFIC_PID%}}</code> on Prolific
+          (use CloudResearch's <code>participantId</code> placeholder on CloudResearch). The ID is then
+          saved with the participant's data automatically - no other setup needed.
+        </div>
+      </fieldset>
+    </div>
+
+    <!-- AI Model -->
+    <div class="tab-panel" id="tab-llm">
+      <fieldset>
+        <legend>AI Model</legend>
+        <label for="llm_provider">Provider</label>
+        <select id="llm_provider" data-path="llm.provider">
+          <option value="openai">OpenAI</option>
+          <option value="aqueduct">Aqueduct</option>
+          <option value="other">Other (OpenAI-compatible)</option>
+        </select>
+
+        <label for="llm_model">Model</label>
+        <input type="text" id="llm_model" data-path="llm.model">
+        <div class="help">The AI model used for the interview and node extraction (e.g. gpt-4.1-2025-04-14)</div>
+
+        <div class="adv-toggle" onclick="toggleAdvanced(this)">technical settings</div>
+        <div class="adv-section">
+          <div class="help" style="margin-bottom:8px">These are usually configured once during setup. Change them only if you know what they do.</div>
+
+          <label for="llm_api_key_env">API key environment variable</label>
+          <input type="text" id="llm_api_key_env" data-path="llm.api_key_env">
+
+          <label for="llm_base_url_env">Base URL environment variable</label>
+          <input type="text" id="llm_base_url_env" data-path="llm.base_url_env">
+
+          <div class="inline-group">
+            <div>
+              <label for="llm_temperature">Temperature</label>
+              <input type="number" id="llm_temperature" data-path="llm.temperature" step="0.1" min="0" max="2">
+            </div>
+            <div>
+              <label for="llm_max_retries">Max retries</label>
+              <input type="number" id="llm_max_retries" data-path="llm.max_retries" min="0" max="20">
+            </div>
+            <div>
+              <label for="llm_retry_delay">Retry delay (s)</label>
+              <input type="number" id="llm_retry_delay" data-path="llm.retry_delay_seconds" min="0" max="60">
+            </div>
+          </div>
+        </div>
+      </fieldset>
+    </div>
+
+    <!-- Interview -->
+    <div class="tab-panel" id="tab-interview">
+      <div class="mode-note" id="interview-disabled-note" style="display:none">
+        This study is set to <b>Predefined beliefs</b> mode on the Study tab, so there is no interview. These settings are not used - switch the study mode to Interview to enable them.
+      </div>
+      <fieldset>
+        <legend>Interview</legend>
+        <label for="interview_topic">Topic</label>
+        <input type="text" id="interview_topic" data-path="interview.topic">
+
+        <div class="inline-group">
+          <div>
+            <label for="interview_max_turns">Maximum conversation length</label>
+            <input type="number" id="interview_max_turns" data-path="interview.max_turns" min="1" max="20">
+            <div class="help">How many back-and-forth exchanges before the interview ends</div>
+          </div>
+          <div>
+            <label for="interview_input_mode">Participant input</label>
+            <select id="interview_input_mode" data-path="interview.input_mode">
+              <option value="text">Text only</option>
+              <option value="voice">Voice only</option>
+              <option value="both">Both</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="checkbox-row">
+          <input type="checkbox" id="interview_show_feedback" data-path="interview.show_feedback_page">
+          <label for="interview_show_feedback">Show interview rating page</label>
+        </div>
+        <div class="help">When off, participants see a short loading screen while their answers are analyzed and continue automatically. When on, they first rate the interview on a few sliders.</div>
+
+        <label for="interview_opening">Opening question</label>
+        <textarea id="interview_opening" data-path="interview.opening_question" rows="3"></textarea>
+
+        <label for="interview_closing">Closing question</label>
+        <textarea id="interview_closing" data-path="interview.closing_question" rows="3"></textarea>
+      </fieldset>
+
+      <fieldset>
+        <legend>AI Interviewer</legend>
+        <div class="help" style="margin-bottom:8px">Shape how the AI interviewer behaves. The core interview logic (pacing, follow-ups, wrap-up) stays fixed, so these fields cannot break the interview. Write <code>{topic}</code> to insert the topic above.</div>
+
+        <label for="interview_persona">Interviewer style</label>
+        <input type="text" id="interview_persona" data-path="interview.interviewer_persona">
+        <div class="help">A short description of the interviewer's manner, e.g. "thoughtful, empathetic, and curious".</div>
+
+        <label for="interview_focus">What to explore</label>
+        <textarea id="interview_focus" data-path="interview.focus_areas" rows="5"></textarea>
+        <div class="help">Broad areas the interviewer should try to draw out, one per line. Guidance only - it never reads these to the participant as direct questions.</div>
+
+        <label for="interview_extra">Extra instructions (optional)</label>
+        <textarea id="interview_extra" data-path="interview.extra_instructions" rows="3"></textarea>
+        <div class="help">Any additional guidance for the interviewer. Leave blank if not needed.</div>
+      </fieldset>
+    </div>
+
+    <!-- Node Extraction -->
+    <div class="tab-panel" id="tab-extraction">
+      <fieldset id="extraction-mode-row">
+        <legend>Node Extraction</legend>
+        <label for="extraction_mode">Mode</label>
+        <select id="extraction_mode" data-path="node_extraction.mode" onchange="toggleExtractionMode()">
+          <option value="closed">Closed (predefined items)</option>
+          <option value="open">Open (AI extracts freely)</option>
+        </select>
+        <div class="help">Closed: participants rate a fixed set of statements you define below. Open: the AI extracts beliefs from the interview.</div>
+      </fieldset>
+
+      <div id="extraction-items-section">
+        <fieldset>
+          <legend>Items</legend>
+          <div class="help" style="margin-bottom:8px">Each item is a belief statement that participants will rate on a scale.</div>
+          <div class="list-controls">
+            <button class="btn btn-sm btn-primary" onclick="addItem()">+ Add item</button>
+          </div>
+          <div id="items-list"></div>
+        </fieldset>
+      </div>
+
+      <div id="extraction-open-section" style="display:none">
+        <fieldset>
+          <legend>Open Extraction Settings</legend>
+          <div class="help" style="margin-bottom:8px">Used only in Open mode - these control how the AI extracts beliefs from the interview.</div>
+
+          <label for="extraction_max_statements">Maximum number of beliefs to extract</label>
+          <input type="number" id="extraction_max_statements" data-path="node_extraction.open.max_statements" min="1" max="30">
+          <div class="help">The most statements the AI will pull from a participant's interview.</div>
+
+          <label for="extraction_open_extra">Extra instructions (optional)</label>
+          <textarea id="extraction_open_extra" data-path="node_extraction.open.extra_instructions" rows="3"></textarea>
+          <div class="help">Any additional guidance for the AI when extracting beliefs. Leave blank if not needed.</div>
+        </fieldset>
+      </div>
+    </div>
+
+    <!-- Node Rating -->
+    <div class="tab-panel" id="tab-rating">
+      <fieldset>
+        <legend>Rating Dimensions</legend>
+        <div class="help" style="margin-bottom:8px">Each statement is rated on the fixed Agreement scale, plus any extra dimensions you add below (e.g. personal importance).</div>
+        <div id="agreement-fixed"></div>
+        <div class="list-controls" style="margin-top:12px">
+          <button class="btn btn-sm btn-primary" onclick="addDimension()">+ Add dimension</button>
+        </div>
+        <div id="dimensions-list"></div>
+      </fieldset>
+    </div>
+
+    <!-- Canvas -->
+    <div class="tab-panel" id="tab-canvas">
+      <fieldset>
+        <legend>Intro Video</legend>
+        <div class="help" style="margin-bottom:8px">The short tutorial video shown before the mapping task.</div>
+
+        <label>Video</label>
+        <div style="display:flex; gap:8px; align-items:center; margin-bottom:4px; flex-wrap:wrap">
+          <label class="btn btn-sm btn-primary" style="margin:0; cursor:pointer">Upload video<input type="file" accept="video/*" onchange="uploadVideo(event)" style="display:none"></label>
+          <button type="button" class="btn btn-sm btn-outline-secondary" onclick="clearVideo()">Use built-in video</button>
+          <span id="video-upload-status" style="font-size:12px; color:#6c757d"></span>
+        </div>
+        <input type="text" id="canvas_intro_video_url" data-path="canvas.intro_video_url" placeholder="Leave blank to use the built-in demo video">
+        <div class="help">Upload your own video, or paste a direct link to a video file. Leave blank to keep the built-in demo video.</div>
+
+        <label for="canvas_intro_video_text1">Text above the example statements</label>
+        <textarea id="canvas_intro_video_text1" data-path="canvas.intro_video_text_1" rows="4"></textarea>
+        <div class="help">Shown in the "Example statements used in the video" box. Describe what the video's example is about so it matches your video. Basic HTML is allowed (e.g. the coloured Green/red labels); plain text is fine too.</div>
+
+        <label for="canvas_intro_video_text2">Text above the video</label>
+        <textarea id="canvas_intro_video_text2" data-path="canvas.intro_video_text_2" rows="4"></textarea>
+        <div class="help">Shown in the "Watch before you start" box, right above the video.</div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Canvas</legend>
+        <label for="canvas_min_nodes">Minimum statements on map</label>
+        <input type="number" id="canvas_min_nodes" data-path="canvas.min_nodes" min="1">
+        <div class="help">Participants must place at least this many. Someone who places fewer is screened out.</div>
+
+        <div class="adv-toggle" onclick="toggleAdvanced(this)">appearance settings</div>
+        <div class="adv-section">
+          <label for="canvas_color_dim">Color dimension</label>
+          <select id="canvas_color_dim" data-path="canvas.nodes.color_dimension"></select>
+          <div class="help">Which rating dimension drives node color on the canvas</div>
+
+          <div class="inline-group">
+            <div>
+              <label for="canvas_low_color">Low color</label>
+              <input type="color" id="canvas_low_color" data-path="canvas.nodes.color_map.low_color">
+            </div>
+            <div>
+              <label for="canvas_high_color">High color</label>
+              <input type="color" id="canvas_high_color" data-path="canvas.nodes.color_map.high_color">
+            </div>
+            <div>
+              <label for="canvas_threshold">Threshold</label>
+              <input type="number" id="canvas_threshold" data-path="canvas.nodes.color_map.threshold" step="0.5">
+              <div class="help">Midpoint of the color scale</div>
+            </div>
+          </div>
+
+          <label for="canvas_size_dim">Size dimension</label>
+          <select id="canvas_size_dim" data-path="canvas.nodes.size_dimension">
+            <option value="">-- None (fixed size) --</option>
+          </select>
+
+          <label for="canvas_fixed_radius">Fixed radius</label>
+          <input type="number" id="canvas_fixed_radius" data-path="canvas.nodes.fixed_radius" min="4" max="40">
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Relationship Types</legend>
+        <div class="help" style="margin-bottom:8px">Define the types of connections participants can draw between statements (e.g. "supporting" and "conflicting").</div>
+        <div class="list-controls">
+          <button class="btn btn-sm btn-primary" onclick="addEdge()">+ Add relationship type</button>
+        </div>
+        <div id="edges-list"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Mutually Exclusive Relationships</legend>
+        <div class="help" style="margin-bottom:8px">Relationship types in the same group cannot both connect the same pair of statements. For example, group "Supporting" and "Conflicting" so a pair can be one or the other, not both. Leave empty to allow any combination.</div>
+        <div class="list-controls">
+          <button class="btn btn-sm btn-primary" onclick="addExclusiveGroup()">+ Add group</button>
+        </div>
+        <div id="exclusive-groups-list"></div>
+      </fieldset>
+    </div>
+
+    <!-- Final Network -->
+    <div class="tab-panel" id="tab-final">
+      <fieldset>
+        <legend>Final Network View</legend>
+        <div class="checkbox-row">
+          <input type="checkbox" id="final_enabled" data-path="final_network.enabled">
+          <label for="final_enabled">Show final network to participants</label>
+        </div>
+        <div class="help">When enabled, participants see their completed network and answer follow-up questions about it</div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Follow-up Questions</legend>
+        <div class="help" style="margin-bottom:8px">Questions shown after participants view their completed network.</div>
+        <div class="list-controls">
+          <button class="btn btn-sm btn-primary" onclick="addQuestion()">+ Add question</button>
+        </div>
+        <div id="questions-list"></div>
+      </fieldset>
+    </div>
+
+    <!-- Guide -->
+    <div class="tab-panel" id="tab-guide">
+      <div class="guide-body">
+        <div class="guide-hero">
+          <h2>Setup guide</h2>
+          <p>How to put a study together and run it. Each field on the other tabs has its own short note underneath; this guide covers the bigger picture - how the tabs fit together, how to set up recruitment, where your results come out, and what to check before you launch. Reading it never changes your settings.</p>
+        </div>
+
+        <div class="guide-jump">
+          <a onclick="guideJump('g-overview')">Overview</a>
+          <a onclick="guideJump('g-setup')">Set up a study</a>
+          <a onclick="guideJump('g-recruitment')">Recruitment</a>
+          <a onclick="guideJump('g-data')">Your data</a>
+          <a onclick="guideJump('g-tips')">Good to know</a>
+        </div>
+
+        <section class="g-section" id="g-overview">
+          <h3>Overview</h3>
+          <p><b>How a run works.</b> A participant opens your study link and reads the consent page. If they decline, they leave right away. If they agree, they go through the main task: rating statements about your topic and arranging them into a visual map of how those statements relate. When they finish, they are automatically sent back to your recruitment platform, and everything they did is saved.</p>
+          <p><b>Two versions.</b> You choose which one your study runs with the <b>Study mode</b> setting on the Study tab. In <b>Interview</b> mode, participants do a short AI interview and then rate and map the beliefs the AI drew out of what they said. In <b>Predefined beliefs</b> mode, they skip the interview and rate and map a fixed set of statements you wrote. Everyone in a given study gets the same version.</p>
+        </section>
+
+        <section class="g-section" id="g-setup">
+          <h3>Set up a study</h3>
+          <p>A study is put together tab by tab. A natural order to work through them:</p>
+          <div class="g-field"><span class="g-term">1. Study mode &amp; consent - Study tab</span><p>Pick the Study mode (Interview or Predefined beliefs) - this is the biggest choice and it decides which tabs matter. Then write the consent text and the highlighted line with your time estimate and payment. The Study label is just an internal name to tell runs apart; participants never see it.</p></div>
+          <div class="g-field"><span class="g-term">2. Statements - Node Extraction tab</span><p>In Interview mode you can choose <b>Closed</b> (everyone rates a fixed set of statements you write as Items) or <b>Open</b> (the AI pulls each participant's own beliefs from their interview). In Predefined mode it is always the Items you write.</p></div>
+          <div class="g-field"><span class="g-term">3. Ratings - Node Rating tab</span><p>Every statement is rated on the built-in Agreement scale. Add extra rating scales (like personal importance) only if you actually want that data.</p></div>
+          <div class="g-field"><span class="g-term">4. The map - Canvas tab</span><p>Set how many statements a participant must place, and define the relationship types they can draw between statements (e.g. Supporting, Conflicting). You can also replace the tutorial video shown before the task.</p></div>
+          <div class="g-field"><span class="g-term">5. The interview - Interview tab</span><p>For the interview version, set the topic, the opening and closing questions, and the interviewer's style. The interviewer's core behaviour is fixed, so wording changes here cannot break the conversation.</p></div>
+          <div class="g-field"><span class="g-term">6. Recruitment - Recruitment tab</span><p>Paste the links that return participants to your platform, and put the participant ID on your study link. See the next section.</p></div>
+          <div class="g-field"><span class="g-term">7. Test, then launch</span><p>Open a test link, click all the way through to the end, and confirm you land on your real completion link before sending it to participants.</p></div>
+        </section>
+
+        <section class="g-section" id="g-recruitment">
+          <h3>Recruitment (Prolific / CloudResearch)</h3>
+          <p>Your recruitment platform sends you participants and expects them back at the end - that is how it knows to pay them. You paste three links into the Recruitment tab so each participant is returned to the right place.</p>
+          <div class="g-field"><span class="g-term">Completion link</span><p>Where a participant goes after finishing. On Prolific it is the completion URL of your "Completed" code (<code>https://app.prolific.com/submissions/complete?cc=...</code>); on CloudResearch it is the study's Redirect URL.</p></div>
+          <div class="g-field"><span class="g-term">Screen-out link</span><p>Where a participant goes if they are screened out (see Good to know). On Prolific, make a separate "Screen out" code so they are not approved as full completions. Leave blank to send them to the completion link instead.</p></div>
+          <div class="g-field"><span class="g-term">No-consent link</span><p>Where a participant goes if they decline consent.</p></div>
+          <div class="g-callout"><b>Passing the participant ID.</b> Add <code>participant_label</code> to your study link so the platform fills in each person's ID, e.g. <code>https://YOUR-HOST/join/YOUR-ROOM?participant_label={{%PROLIFIC_PID%}}</code> on Prolific (use CloudResearch's <code>participantId</code> placeholder on CloudResearch). The ID is then saved with the participant's data automatically - no other setup needed.</div>
+        </section>
+
+        <section class="g-section" id="g-data">
+          <h3>Your data</h3>
+          <p>Nothing is shown to you inside this editor - results come out through two admin pages at the top.</p>
+          <div class="g-field"><span class="g-term">Data</span><p>A clean spreadsheet, one row per participant: their statement ratings, the connections they drew and how strong, their participant ID, and how they finished (completed, screened out, or declined).</p></div>
+          <div class="g-field"><span class="g-term">Network Images</span><p>Each participant's finished map as an image, grouped by session. Click an image to enlarge it, and select the ones you want to download.</p></div>
+        </section>
+
+        <section class="g-section" id="g-tips">
+          <h3>Good to know</h3>
+          <div class="g-field"><span class="g-term">Saving is safe mid-study</span><p>Changes you save take effect for the next participant who starts. People already partway through are not disturbed, and nothing needs restarting.</p></div>
+          <div class="g-field"><span class="g-term">The minimum statements is a quality check</span><p>A participant who places fewer than the minimum is sent to your screen-out link instead of the completion link, so you can handle those responses separately on the platform.</p></div>
+          <div class="g-field"><span class="g-term">The Agreement scale is fixed</span><p>It is always a 6-point Strongly-disagree-to-Strongly-agree scale and cannot be changed. Any extra rating scales you add are entirely up to you.</p></div>
+          <div class="g-field"><span class="g-term">Replacing the tutorial video</span><p>Use an mp4, webm, ogg or mov file up to 50 MB (a YouTube link will not work). If you replace it, also update the example statements so they match the new video. On some hosts the video may need re-uploading after the server restarts.</p></div>
+          <div class="g-field"><span class="g-term">Always test first</span><p>Run yourself through with a test link and confirm the final redirect before launching to real participants.</p></div>
+        </section>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+var config = null;
+var activeTab = 'study';
+
+var DIRECTION_LABELS = {
+  'pro_meat': 'Positive', 'anti_meat': 'Negative', 'mixed': 'Mixed',
+  'positive': 'Positive', 'negative': 'Negative'
+};
+var DIRECTION_VALUES = { 'Positive': 'pro_meat', 'Negative': 'anti_meat', 'Mixed': 'mixed' };
+
+function toast(msg, ok) {
+  var el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast-msg show ' + (ok ? 'ok' : 'err');
+  setTimeout(function(){ el.className = 'toast-msg'; }, 3000);
+}
+
+function toggleAdvanced(el) {
+  el.classList.toggle('open');
+  el.nextElementSibling.style.display = el.classList.contains('open') ? 'block' : '';
+}
+
+document.getElementById('sidebar').addEventListener('click', function(e) {
+  if (e.target.tagName !== 'A') return;
+  e.preventDefault();
+  var tab = e.target.dataset.tab;
+  if (!tab) return;
+  switchTab(tab);
+});
+
+function switchTab(tab) {
+  activeTab = tab;
+  document.querySelectorAll('.cfg-sidebar a').forEach(function(a){ a.classList.toggle('active', a.dataset.tab === tab); });
+  document.querySelectorAll('.tab-panel').forEach(function(p){ p.classList.toggle('active', p.id === 'tab-' + tab); });
+}
+
+function guideJump(id) {
+  var el = document.getElementById(id);
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function getPath(obj, path) {
+  return path.split('.').reduce(function(o, k){ return (o && o[k] !== undefined) ? o[k] : null; }, obj);
+}
+function setPath(obj, path, val) {
+  var keys = path.split('.');
+  var cur = obj;
+  for (var i = 0; i < keys.length - 1; i++) {
+    if (!(keys[i] in cur)) cur[keys[i]] = {};
+    cur = cur[keys[i]];
+  }
+  cur[keys[keys.length - 1]] = val;
+}
+
+function slugify(s) {
+  return s.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+}
+
+function populateForm() {
+  document.querySelectorAll('[data-path]').forEach(function(el) {
+    var val = getPath(config, el.dataset.path);
+    if (el.type === 'checkbox') {
+      el.checked = !!val;
+    } else if (val !== null && val !== undefined) {
+      el.value = val;
+    } else {
+      el.value = '';
+    }
+  });
+  renderItems();
+  renderDimensions();
+  renderEdges();
+  renderExclusiveGroups();
+  renderQuestions();
+  populateDimensionDropdowns();
+  toggleExtractionMode();
+  applyStudyMode();
+}
+
+function collectFromForm() {
+  document.querySelectorAll('[data-path]').forEach(function(el) {
+    var path = el.dataset.path;
+    var val;
+    if (el.type === 'checkbox') {
+      val = el.checked;
+    } else if (el.type === 'number') {
+      val = el.value === '' ? null : Number(el.value);
+    } else {
+      val = el.value;
+    }
+    if (val === '' && (path.endsWith('_env') || path === 'canvas.nodes.size_dimension')) {
+      val = null;
+    }
+    setPath(config, path, val);
+  });
+  collectItems();
+  collectDimensions();
+  collectEdges();
+  collectExclusiveGroups();
+  collectQuestions();
+}
+
+// -- Items --
+var openItems = {};
+
+function renderItems() {
+  var container = document.getElementById('items-list');
+  var items = (config.node_extraction && config.node_extraction.items) || [];
+  container.innerHTML = items.map(function(item, i) {
+    var dirLabel = DIRECTION_LABELS[item.direction] || 'Mixed';
+    var isOpen = openItems[i];
+    return '<div class="list-item' + (isOpen ? ' open' : '') + '" data-idx="' + i + '">' +
+      '<div class="list-item-actions">' +
+        '<button class="remove-btn" onclick="removeItem(' + i + ')">Remove</button>' +
+      '</div>' +
+      '<div class="collapsible-header" onclick="toggleItemOpen(' + i + ')">' +
+        '<span class="drag-handle" title="Drag to reorder">::</span>' +
+        '<span class="expand-arrow"></span>' +
+        '<span class="item-title">' + esc(item.short_label || 'Untitled item') + '</span>' +
+        '<span class="item-tag">' + dirLabel + '</span>' +
+      '</div>' +
+      '<div class="collapsible-body">' +
+        '<div class="inline-group">' +
+          '<div><label>Short label</label><input type="text" data-item="' + i + '" data-field="short_label" value="' + esc(item.short_label || '') + '"></div>' +
+          '<div><label>Direction</label>' +
+            '<select data-item="' + i + '" data-field="direction">' +
+              '<option value="Positive"' + (dirLabel === 'Positive' ? ' selected' : '') + '>Positive</option>' +
+              '<option value="Negative"' + (dirLabel === 'Negative' ? ' selected' : '') + '>Negative</option>' +
+              '<option value="Mixed"' + (dirLabel === 'Mixed' ? ' selected' : '') + '>Mixed</option>' +
+            '</select>' +
+            '<div class="help">Positive = in favor of topic, Negative = against</div>' +
+          '</div>' +
+        '</div>' +
+        '<label>Label</label><input type="text" data-item="' + i + '" data-field="label" value="' + esc(item.label || '') + '">' +
+        '<div class="help">How this statement appears to participants</div>' +
+        '<label>Statement</label><input type="text" data-item="' + i + '" data-field="template" value="' + esc(item.template || '') + '">' +
+        '<div class="help">The full statement participants rate. Use [SCALE] where the agreement level goes, e.g. "I [SCALE] that meat tastes great"</div>' +
+        '<label>Coding instructions (for AI extraction)</label>' +
+        '<textarea data-item="' + i + '" data-field="codebook" rows="3">' + esc(item.codebook || '') + '</textarea>' +
+        '<div class="help">Instructions the AI uses to detect this belief in the interview transcript</div>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+  makeSortable('items-list', collectItems, function(){ return config.node_extraction.items; }, renderItems);
+}
+
+function toggleItemOpen(idx) {
+  openItems[idx] = !openItems[idx];
+  var el = document.querySelector('.list-item[data-idx="' + idx + '"]');
+  if (el) el.classList.toggle('open');
+}
+
+function collectItems() {
+  if (!config.node_extraction) return;
+  var items = config.node_extraction.items || [];
+  document.querySelectorAll('[data-item]').forEach(function(el) {
+    var idx = Number(el.dataset.item);
+    var field = el.dataset.field;
+    if (!items[idx]) return;
+    if (field === 'direction') {
+      items[idx][field] = DIRECTION_VALUES[el.value] || el.value;
+    } else {
+      items[idx][field] = el.value;
+    }
+  });
+  items.forEach(function(item) {
+    if (!item.id && item.short_label) item.id = slugify(item.short_label);
+  });
+}
+
+function addItem() {
+  if (!config.node_extraction) config.node_extraction = { mode: 'closed', items: [] };
+  if (!config.node_extraction.items) config.node_extraction.items = [];
+  collectItems();
+  var newIdx = config.node_extraction.items.length;
+  config.node_extraction.items.push({
+    id: '', template: '',
+    labels: {"1":"strongly disagree","2":"disagree","3":"somewhat disagree","4":"somewhat agree","5":"agree","6":"strongly agree"},
+    anchor_lo: 'Strongly disagree', anchor_hi: 'Strongly agree',
+    label: '', short_label: '', direction: 'mixed', codebook: ''
+  });
+  openItems[newIdx] = true;
+  renderItems();
+}
+
+function removeItem(idx) {
+  var label = (config.node_extraction.items[idx] || {}).short_label || 'this item';
+  if (!confirm('Remove "' + label + '"?')) return;
+  collectItems();
+  config.node_extraction.items.splice(idx, 1);
+  rebuildOpenState(openItems, idx);
+  renderItems();
+}
+
+function rebuildOpenState(map, removedIdx) {
+  var updated = {};
+  Object.keys(map).forEach(function(k) {
+    var n = Number(k);
+    if (n < removedIdx) updated[n] = map[n];
+    else if (n > removedIdx) updated[n - 1] = map[n];
+  });
+  Object.keys(map).forEach(function(k) { delete map[k]; });
+  Object.keys(updated).forEach(function(k) { map[k] = updated[k]; });
+}
+
+function toggleExtractionMode() {
+  var mode = document.getElementById('extraction_mode').value;
+  document.getElementById('extraction-items-section').style.display = mode === 'closed' ? '' : 'none';
+  document.getElementById('extraction-open-section').style.display = mode === 'open' ? '' : 'none';
+}
+
+function applyStudyMode() {
+  var predefined = document.getElementById('study_mode').value === 'predefined';
+
+  // Predefined mode has no interview, so open extraction is forced to closed.
+  if (predefined) document.getElementById('extraction_mode').value = 'closed';
+  document.getElementById('extraction-mode-row').style.display = predefined ? 'none' : '';
+  toggleExtractionMode();
+
+  // Interview settings are not used in predefined mode.
+  document.getElementById('tab-interview').classList.toggle('mode-disabled', predefined);
+  document.getElementById('interview-disabled-note').style.display = predefined ? '' : 'none';
+  var link = document.querySelector('.cfg-sidebar a[data-tab=interview]');
+  if (link) link.classList.toggle('mode-off', predefined);
+}
+
+// -- Dimensions --
+var AGREEMENT_DIM = { id: 'agreement', label: 'Agreement', scale_min: 1, scale_max: 6, anchor_lo: 'Strongly disagree', anchor_hi: 'Strongly agree', maps_to: 'color' };
+
+function normalizeAgreement() {
+  if (!config.node_rating) config.node_rating = { dimensions: [] };
+  if (!config.node_rating.dimensions) config.node_rating.dimensions = [];
+  var extras = config.node_rating.dimensions.filter(function(d){ return d && d.id !== 'agreement'; });
+  config.node_rating.dimensions = [Object.assign({}, AGREEMENT_DIM)].concat(extras);
+}
+
+function renderDimensions() {
+  normalizeAgreement();
+  var dims = config.node_rating.dimensions;
+
+  document.getElementById('agreement-fixed').innerHTML =
+    '<div class="list-item locked">' +
+      '<div class="locked-tag">Fixed</div>' +
+      '<label>Agreement</label>' +
+      '<div class="help">Participants rate how much they agree with each statement on a 6-point scale (Strongly disagree to Strongly agree). This is the built-in primary scale - it is always shown and cannot be edited.</div>' +
+    '</div>';
+
+  var container = document.getElementById('dimensions-list');
+  container.innerHTML = dims.slice(1).map(function(d, k) {
+    var i = k + 1;
+    return '<div class="list-item" data-idx="' + i + '">' +
+      '<div class="list-item-actions">' +
+        '<button class="remove-btn" onclick="removeDimension(' + i + ')">Remove</button>' +
+      '</div>' +
+      '<label>Label</label><input type="text" data-dim="' + i + '" data-field="label" value="' + esc(d.label || '') + '">' +
+      '<div class="help">Name shown to participants (e.g. "Personal importance")</div>' +
+      '<div class="inline-group">' +
+        '<div><label>Scale min</label><input type="number" data-dim="' + i + '" data-field="scale_min" value="' + (d.scale_min != null ? d.scale_min : 1) + '"></div>' +
+        '<div><label>Scale max</label><input type="number" data-dim="' + i + '" data-field="scale_max" value="' + (d.scale_max != null ? d.scale_max : 7) + '"></div>' +
+      '</div>' +
+      '<div class="inline-group">' +
+        '<div><label>Low anchor</label><input type="text" data-dim="' + i + '" data-field="anchor_lo" value="' + esc(d.anchor_lo || '') + '">' +
+          '<div class="help">Label at the low end of the scale</div></div>' +
+        '<div><label>High anchor</label><input type="text" data-dim="' + i + '" data-field="anchor_hi" value="' + esc(d.anchor_hi || '') + '">' +
+          '<div class="help">Label at the high end of the scale</div></div>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+}
+
+function collectDimensions() {
+  if (!config.node_rating) return;
+  var dims = config.node_rating.dimensions || [];
+  document.querySelectorAll('[data-dim]').forEach(function(el) {
+    var idx = Number(el.dataset.dim);
+    var field = el.dataset.field;
+    if (!dims[idx]) return;
+    if (field === 'scale_min' || field === 'scale_max') {
+      dims[idx][field] = Number(el.value);
+    } else {
+      dims[idx][field] = el.value;
+    }
+  });
+  dims.forEach(function(dim) {
+    if (!dim.id && dim.label) dim.id = slugify(dim.label);
+  });
+}
+
+function addDimension() {
+  if (!config.node_rating) config.node_rating = { dimensions: [] };
+  if (!config.node_rating.dimensions) config.node_rating.dimensions = [];
+  collectDimensions();
+  config.node_rating.dimensions.push({
+    id: '', label: '', scale_min: 1, scale_max: 7, anchor_lo: '', anchor_hi: '', maps_to: null
+  });
+  renderDimensions();
+  populateDimensionDropdowns();
+}
+
+function removeDimension(idx) {
+  if (idx === 0) return; // agreement is fixed
+  var label = (config.node_rating.dimensions[idx] || {}).label || 'this dimension';
+  if (!confirm('Remove "' + label + '"?')) return;
+  collectDimensions();
+  config.node_rating.dimensions.splice(idx, 1);
+  renderDimensions();
+  populateDimensionDropdowns();
+}
+
+function populateDimensionDropdowns() {
+  var dims = (config.node_rating && config.node_rating.dimensions) || [];
+  ['canvas_color_dim', 'canvas_size_dim'].forEach(function(selId) {
+    var sel = document.getElementById(selId);
+    var cur = sel.value || getPath(config, sel.dataset.path) || '';
+    var hasNone = selId === 'canvas_size_dim';
+    sel.innerHTML = (hasNone ? '<option value="">-- None (fixed size) --</option>' : '') +
+      dims.map(function(d){ return '<option value="' + esc(d.id) + '"' + (d.id === cur ? ' selected' : '') + '>' + esc(d.label || d.id) + '</option>'; }).join('');
+    if (cur) sel.value = cur;
+  });
+}
+
+// -- Edges --
+function renderEdges() {
+  var container = document.getElementById('edges-list');
+  var edges = (config.canvas && config.canvas.edges) || [];
+  container.innerHTML = edges.map(function(e, i) {
+    return '<div class="list-item" data-idx="' + i + '">' +
+      '<div class="list-item-actions">' +
+        '<button class="remove-btn" onclick="removeEdge(' + i + ')">Remove</button>' +
+      '</div>' +
+      '<span class="drag-handle" title="Drag to reorder">::</span>' +
+      '<div class="inline-group">' +
+        '<div><label>Label</label><input type="text" data-edge="' + i + '" data-field="label" value="' + esc(e.label || '') + '" onchange="collectEdges(); renderExclusiveGroups();">' +
+          '<div class="help">Name shown to participants (e.g. "Supporting")</div></div>' +
+        '<div style="flex:0 0 80px"><label>Color</label><input type="color" data-edge="' + i + '" data-field="color" value="' + (e.color || '#666666') + '"></div>' +
+      '</div>' +
+      '<div class="inline-group">' +
+        '<div><label>Verb</label><input type="text" data-edge="' + i + '" data-field="verb" value="' + esc(e.verb || '') + '">' +
+          '<div class="help">Used in prompts, e.g. "support", "conflict with"</div></div>' +
+        '<div><label>Strength label</label><input type="text" data-edge="' + i + '" data-field="strength_label" value="' + esc(e.strength_label || '') + '">' +
+          '<div class="help">Question for the strength slider</div></div>' +
+      '</div>' +
+      '<label>Description</label><input type="text" data-edge="' + i + '" data-field="description" value="' + esc(e.description || '') + '">' +
+      '<div class="help">Explains this relationship type to participants</div>' +
+      '<div class="adv-toggle" onclick="toggleAdvanced(this)">advanced options</div>' +
+      '<div class="adv-section">' +
+        '<div class="inline-group">' +
+          '<div>' +
+            '<div class="checkbox-row">' +
+              '<input type="checkbox" data-edge="' + i + '" data-field="directed"' + (e.directed ? ' checked' : '') + '>' +
+              '<label>Directed</label>' +
+            '</div>' +
+            '<div class="help">Edges have a from/to direction</div>' +
+          '</div>' +
+          '<div>' +
+            '<div class="checkbox-row">' +
+              '<input type="checkbox" data-edge="' + i + '" data-field="show_prior_edges"' + (e.show_prior_edges ? ' checked' : '') + '>' +
+              '<label>Show prior edges</label>' +
+            '</div>' +
+            '<div class="help">Previously drawn edges visible when drawing this type</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+  makeSortable('edges-list', collectEdges, function(){ return config.canvas.edges; }, renderEdges);
+}
+
+function collectEdges() {
+  if (!config.canvas) return;
+  var edges = config.canvas.edges || [];
+  document.querySelectorAll('[data-edge]').forEach(function(el) {
+    var idx = Number(el.dataset.edge);
+    var field = el.dataset.field;
+    if (!edges[idx]) return;
+    if (el.type === 'checkbox') {
+      edges[idx][field] = el.checked;
+    } else {
+      edges[idx][field] = el.value;
+    }
+  });
+  edges.forEach(function(edge) {
+    if (!edge.id && edge.label) edge.id = slugify(edge.label);
+  });
+}
+
+function addEdge() {
+  if (!config.canvas) config.canvas = { nodes: {}, edges: [] };
+  if (!config.canvas.edges) config.canvas.edges = [];
+  collectEdges();
+  config.canvas.edges.push({
+    id: '', label: '', color: '#666666', directed: false,
+    show_prior_edges: false, verb: '', strength_label: '', description: ''
+  });
+  renderEdges();
+  renderExclusiveGroups();
+}
+
+function removeEdge(idx) {
+  var label = (config.canvas.edges[idx] || {}).label || 'this relationship type';
+  if (!confirm('Remove "' + label + '"?')) return;
+  collectEdges();
+  config.canvas.edges.splice(idx, 1);
+  renderEdges();
+  renderExclusiveGroups();
+}
+
+function renderExclusiveGroups() {
+  var container = document.getElementById('exclusive-groups-list');
+  if (!container) return;
+  var edges = (config.canvas && config.canvas.edges) || [];
+  var groups = (config.canvas && config.canvas.exclusive_edge_groups) || [];
+  if (!edges.length) {
+    container.innerHTML = '<div class="help">Add relationship types first.</div>';
+    return;
+  }
+  container.innerHTML = groups.map(function(group, gi) {
+    var checks = edges.map(function(e) {
+      var id = e.id || '';
+      var checked = group.indexOf(id) >= 0 ? ' checked' : '';
+      return '<label style="display:inline-flex;align-items:center;gap:4px;margin:0 14px 0 0;font-weight:400">' +
+        '<input type="checkbox" data-group="' + gi + '" data-eid="' + esc(id) + '"' + checked + ' style="width:auto">' +
+        esc(e.label || id) + '</label>';
+    }).join('');
+    return '<div class="list-item" data-group-idx="' + gi + '">' +
+      '<div class="list-item-actions"><button class="remove-btn" onclick="removeExclusiveGroup(' + gi + ')">Remove</button></div>' +
+      '<div style="margin-top:4px">' + checks + '</div>' +
+    '</div>';
+  }).join('');
+}
+
+function collectExclusiveGroups() {
+  if (!config.canvas) return;
+  var byIndex = {};
+  document.querySelectorAll('#exclusive-groups-list input[type=checkbox]').forEach(function(cb) {
+    var gi = cb.dataset.group;
+    if (!byIndex[gi]) byIndex[gi] = [];
+    if (cb.checked) byIndex[gi].push(cb.dataset.eid);
+  });
+  config.canvas.exclusive_edge_groups = Object.keys(byIndex)
+    .map(function(k){ return byIndex[k]; })
+    .filter(function(g){ return g.length >= 1; });
+}
+
+function addExclusiveGroup() {
+  if (!config.canvas) config.canvas = { nodes: {}, edges: [] };
+  collectExclusiveGroups();
+  if (!config.canvas.exclusive_edge_groups) config.canvas.exclusive_edge_groups = [];
+  config.canvas.exclusive_edge_groups.push([]);
+  renderExclusiveGroups();
+}
+
+function removeExclusiveGroup(idx) {
+  collectExclusiveGroups();
+  config.canvas.exclusive_edge_groups.splice(idx, 1);
+  renderExclusiveGroups();
+}
+
+// -- Intro video upload --
+function uploadVideo(ev) {
+  var file = ev.target.files && ev.target.files[0];
+  ev.target.value = '';
+  if (!file) return;
+  var status = document.getElementById('video-upload-status');
+  status.textContent = 'Uploading ' + file.name + ' ...';
+  var fd = new FormData();
+  fd.append('video', file);
+  fetch('/api/upload-video', { method: 'POST', body: fd })
+    .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+    .then(function (res) {
+      if (res.ok && res.j.url) {
+        document.getElementById('canvas_intro_video_url').value = res.j.url;
+        status.textContent = 'Uploaded. Click "Save Config" to apply.';
+      } else {
+        status.textContent = 'Upload failed: ' + (res.j.error || 'unknown error');
+      }
+    })
+    .catch(function (e) { status.textContent = 'Upload failed: ' + e.message; });
+}
+
+function clearVideo() {
+  document.getElementById('canvas_intro_video_url').value = '';
+  document.getElementById('video-upload-status').textContent =
+    'Using built-in video. Click "Save Config" to apply.';
+}
+
+// -- Final network questions --
+function renderQuestions() {
+  var container = document.getElementById('questions-list');
+  var qs = (config.final_network && config.final_network.questions) || [];
+  container.innerHTML = qs.map(function(q, i) {
+    var scaleHtml = q.type === 'scale' ?
+      '<div class="inline-group">' +
+        '<div><label>Scale min</label><input type="number" data-q="' + i + '" data-field="scale_min" value="' + (q.scale_min != null ? q.scale_min : 1) + '"></div>' +
+        '<div><label>Scale max</label><input type="number" data-q="' + i + '" data-field="scale_max" value="' + (q.scale_max != null ? q.scale_max : 7) + '"></div>' +
+      '</div>' +
+      '<div class="inline-group">' +
+        '<div><label>Low anchor</label><input type="text" data-q="' + i + '" data-field="anchor_lo" value="' + esc(q.anchor_lo || '') + '"></div>' +
+        '<div><label>High anchor</label><input type="text" data-q="' + i + '" data-field="anchor_hi" value="' + esc(q.anchor_hi || '') + '"></div>' +
+      '</div>' : '';
+    return '<div class="list-item" data-idx="' + i + '">' +
+      '<div class="list-item-actions">' +
+        '<button class="remove-btn" onclick="removeQuestion(' + i + ')">Remove</button>' +
+      '</div>' +
+      '<span class="drag-handle" title="Drag to reorder">::</span>' +
+      '<label>Type</label>' +
+      '<select data-q="' + i + '" data-field="type" onchange="onQuestionTypeChange()">' +
+        '<option value="scale"' + (q.type === 'scale' ? ' selected' : '') + '>Scale</option>' +
+        '<option value="text"' + (q.type === 'text' ? ' selected' : '') + '>Open text</option>' +
+      '</select>' +
+      '<label>Question</label><input type="text" data-q="' + i + '" data-field="label" value="' + esc(q.label || '') + '">' +
+      scaleHtml +
+    '</div>';
+  }).join('');
+  makeSortable('questions-list', collectQuestions, function(){ return config.final_network.questions; }, renderQuestions);
+}
+
+function onQuestionTypeChange() {
+  collectQuestions();
+  renderQuestions();
+}
+
+function collectQuestions() {
+  if (!config.final_network) return;
+  var qs = config.final_network.questions || [];
+  document.querySelectorAll('[data-q]').forEach(function(el) {
+    var idx = Number(el.dataset.q);
+    var field = el.dataset.field;
+    if (!qs[idx]) return;
+    if (field === 'scale_min' || field === 'scale_max') {
+      qs[idx][field] = Number(el.value);
+    } else {
+      qs[idx][field] = el.value;
+    }
+  });
+  qs.forEach(function(q) {
+    if (!q.id && q.label) q.id = slugify(q.label);
+  });
+}
+
+function addQuestion() {
+  if (!config.final_network) config.final_network = { enabled: true, questions: [] };
+  if (!config.final_network.questions) config.final_network.questions = [];
+  collectQuestions();
+  config.final_network.questions.push({
+    id: '', type: 'scale', label: '', scale_min: 1, scale_max: 7, anchor_lo: '', anchor_hi: ''
+  });
+  renderQuestions();
+}
+
+function removeQuestion(idx) {
+  var label = (config.final_network.questions[idx] || {}).label || 'this question';
+  if (!confirm('Remove "' + label + '"?')) return;
+  collectQuestions();
+  config.final_network.questions.splice(idx, 1);
+  renderQuestions();
+}
+
+function esc(s) {
+  var d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+// -- Drag-and-drop reordering --
+var sortableInstances = {};
+
+function makeSortable(containerId, collectFn, getArray, renderFn, extra) {
+  if (sortableInstances[containerId]) {
+    sortableInstances[containerId].destroy();
+  }
+  var el = document.getElementById(containerId);
+  if (!el || !el.children.length) return;
+  sortableInstances[containerId] = Sortable.create(el, {
+    handle: '.drag-handle',
+    ghostClass: 'sortable-ghost',
+    chosenClass: 'sortable-chosen',
+    animation: 150,
+    onEnd: function(evt) {
+      if (evt.oldIndex === evt.newIndex) return;
+      collectFn();
+      var arr = getArray();
+      var moved = arr.splice(evt.oldIndex, 1)[0];
+      arr.splice(evt.newIndex, 0, moved);
+      if (containerId === 'items-list') {
+        var wasOpen = openItems[evt.oldIndex];
+        var newOpen = {};
+        Object.keys(openItems).forEach(function(k) {
+          var n = Number(k);
+          if (n === evt.oldIndex) return;
+          var adjusted = n;
+          if (evt.oldIndex < evt.newIndex) {
+            if (n > evt.oldIndex && n <= evt.newIndex) adjusted = n - 1;
+          } else {
+            if (n >= evt.newIndex && n < evt.oldIndex) adjusted = n + 1;
+          }
+          newOpen[adjusted] = openItems[n];
+        });
+        newOpen[evt.newIndex] = wasOpen;
+        Object.keys(openItems).forEach(function(k) { delete openItems[k]; });
+        Object.keys(newOpen).forEach(function(k) { openItems[k] = newOpen[k]; });
+      }
+      renderFn();
+      if (extra) extra();
+    }
+  });
+}
+
+// -- API --
+async function loadConfig() {
+  try {
+    var resp = await fetch('/api/study-config');
+    if (!resp.ok) {
+      if (resp.status === 401) { window.location.href = '/Login'; return; }
+      throw new Error('HTTP ' + resp.status);
+    }
+    config = await resp.json();
+    document.getElementById('loading').style.display = 'none';
+    populateForm();
+  } catch (e) {
+    document.getElementById('loading').textContent = 'Failed to load config: ' + e.message;
+  }
+}
+
+async function saveConfig() {
+  collectFromForm();
+
+  try {
+    var resp = await fetch('/api/study-config', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(config, null, 2),
+    });
+    var data = await resp.json();
+    if (data.ok) {
+      toast('Config saved', true);
+    } else {
+      toast('Validation errors: ' + (data.errors || []).join('; '), false);
+    }
+  } catch (e) {
+    toast('Save failed: ' + e.message, false);
+  }
+}
+
+function downloadConfig() {
+  collectFromForm();
+  var blob = new Blob([JSON.stringify(config, null, 2)], { type: 'application/json' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'study_config.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function uploadConfig(e) {
+  var file = e.target.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function() {
+    try {
+      config = JSON.parse(reader.result);
+      populateForm();
+      toast('Loaded from file', true);
+    } catch (err) {
+      toast('Invalid JSON file: ' + err.message, false);
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+loadConfig();
+</script>
+</body>
+</html>

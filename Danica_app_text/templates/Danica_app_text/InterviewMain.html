@@ -1,0 +1,96 @@
+{% extends "global/Page.html" %}
+{% block content %}
+
+<h3>{{ ui.title }}</h3>
+
+<textarea id="interview-ui-data" hidden>{{ ui_text_json }}</textarea>
+
+<div
+  id="chat-history"
+  class="border rounded p-3 mb-3"
+  style="max-height: 300px; overflow-y: auto"
+>
+  {% for entry in conversation %}
+  <div class="mb-3">
+    <p class="interviewer">
+      <strong>{{ ui.interviewer }}:</strong> {{ entry.question }}
+    </p>
+    {% if entry.answer %}
+    <p class="participant"><strong>{{ ui.you }}:</strong> {{ entry.answer }}</p>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+
+<div class="form-group mt-3">
+  <label for="current_answer">{{ ui.answer_label }}</label>
+  <textarea
+    id="current_answer"
+    name="current_answer"
+    class="form-control"
+    rows="4"
+  ></textarea>
+</div>
+
+<div class="mt-4 text-center">
+  <button
+    id="submit-button"
+    type="submit"
+    class="btn btn-primary btn-lg"
+  >
+    {{ ui.submit }}
+  </button>
+
+  <div id="loading-spinner" class="mt-3" style="display: none">
+    <div class="spinner-border text-secondary" role="status">
+      <span class="visually-hidden">{{ ui.loading }}</span>
+    </div>
+    <div>{{ ui.generating }}</div>
+  </div>
+</div>
+
+<style>
+  #chat-history p {
+    margin-bottom: 0.3em;
+  }
+  .interviewer {
+    background: #f0f0f0;
+    padding: 8px;
+    border-radius: 8px;
+  }
+  .participant {
+    background: #d4f7d4;
+    padding: 8px;
+    border-radius: 8px;
+    margin-left: 10px;
+  }
+</style>
+
+<script>
+  const UI = JSON.parse(
+    document.getElementById('interview-ui-data').value
+  );
+  const answerField = document.getElementById('current_answer');
+  const submitButton = document.getElementById('submit-button');
+  const spinner = document.getElementById('loading-spinner');
+  const chatHistory = document.getElementById('chat-history');
+
+  chatHistory.scrollTop = chatHistory.scrollHeight;
+
+  const form =
+    document.querySelector('form.otree-form') || document.querySelector('form');
+  if (form) {
+    form.addEventListener('submit', (event) => {
+      if (!answerField.value.trim()) {
+        event.preventDefault();
+        alert(UI.answer_required);
+        return;
+      }
+
+      submitButton.disabled = true;
+      spinner.style.display = 'block';
+    });
+  }
+</script>
+
+{% endblock %}

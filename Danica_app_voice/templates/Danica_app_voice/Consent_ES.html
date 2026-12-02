@@ -1,0 +1,54 @@
+{% extends "global/Page.html" %} {% block styles %}
+<link rel="stylesheet" href="{{ static 'global.css' }}" />
+{% endblock %} {% block content %}
+
+<div class="card bg-light m-3">
+  <div class="card-body">
+    <p>Querido participante,</p>
+
+    <p>{{ consent_intro_es }}</p>
+
+    <p>
+      <b>{{ consent_highlight_es }}</b> Puedes rechazar o retirar tu consentimiento en
+      cualquier momento.
+    </p>
+
+    <button id="toggle-btn" class="btn btn-primary" type="button">
+      Leer más
+    </button>
+
+    <div id="more-text" style="display: none; margin-top: 1em">
+      {{ consent_details_es|safe }}
+    </div>
+
+    <div style="margin-top: 1em"></div>
+
+    <p>
+      He leído la información proporcionada anteriormente y he tenido la oportunidad de
+      obtener respuestas a todas las preguntas relevantes. Al hacer clic en "Consiento" indico
+      mi acuerdo voluntario para participar en este estudio de investigación.
+    </p>
+
+    {{ formfield 'consent_given_es' }}
+  </div>
+</div>
+
+{{ next_button }}
+
+<script>
+  const btn = document.getElementById('toggle-btn');
+  const moreText = document.getElementById('more-text');
+  if (btn && moreText) {
+    btn.addEventListener('click', function () {
+      if (moreText.style.display === 'none') {
+        moreText.style.display = 'block';
+        btn.textContent = 'Ocultar detalles';
+      } else {
+        moreText.style.display = 'none';
+        btn.textContent = 'Leer más';
+      }
+    });
+  }
+</script>
+
+{% endblock %}

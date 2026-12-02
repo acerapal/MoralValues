@@ -1,0 +1,25 @@
+{% extends "global/Page.html" %}
+{% block styles %}
+<link rel="stylesheet" href="{{ static 'global.css' }}" />
+{% endblock %}
+
+{% block title %}Study information{% endblock %}
+
+{% block content %}
+<div class="card bg-light m-3">
+  <div class="card-body">
+    <p>{{ information_en.intro }}</p>
+    <p>{{ information_en.instructions }}</p>
+    <p>{{ information_en.time_limit }}</p>
+    <p>{{ information_en.next_step }}</p>
+  </div>
+</div>
+
+<div class="card bg-light m-3">
+  <div class="card-body">
+    {{ formfield 'language' }}
+  </div>
+</div>
+
+{{ next_button }}
+{% endblock %}

@@ -1,0 +1,39 @@
+{
+  "study": {
+    "label": "danica_survey_voice",
+    "mode": "interview",
+    "consent_intro": "We are researchers studying people's beliefs and behaviors. Before running a larger study, we need your help to test a new task. ",
+    "consent_intro_en": "We are researchers studying people's beliefs and behaviors. Before running a larger study, we need your help to test a new task.",
+    "consent_intro_es": "Somos investigadores que estudiamos las creencias y los comportamientos de las personas. Antes de realizar un estudio más amplio, necesitamos tu ayuda para probar una nueva tarea.",
+    "consent_highlight": "This pretest should take no more than 15 minutes — please take your time.",
+    "consent_highlight_en": "This pretest should take no more than 15 minutes — please take your time.",
+    "consent_highlight_es": "Esta prueba preliminar no debería durar más de 15 minutos. Tómate el tiempo que necesites.",
+    "consent_details": "<p>Participation is voluntary, and you can withdraw at any time. Your responses will be anonymized and used for research purposes only. By clicking 'I consent', you agree to participate in this study.</p>",
+    "consent_details_en": "<p>Participation is voluntary, and you can withdraw at any time. Your responses will be anonymized and used for research purposes only. By clicking 'I consent', you agree to participate in this study.</p>",
+    "consent_details_es": "<p>La participación es voluntaria y puedes retirarte en cualquier momento. Tus respuestas se anonimizarán y se utilizarán únicamente con fines de investigación. Al hacer clic en «Consiento», aceptas participar en este estudio.</p>"
+  },
+  "llm": {
+    "provider": "openai",
+    "model": "gpt-4.1-2025-04-14",
+    "api_key_env": "OPENAI_API_KEY",
+    "base_url_env": null,
+    "temperature": 0.7,
+    "max_retries": 5,
+    "retry_delay_seconds": 2
+  },
+  "interview": {
+    "max_turns": 30,
+    "input_mode": "voice",
+    "maximum_followup_questions": 1,
+    "show_feedback_page": false,
+    "topic": "moral values",
+    "opening_question": "Your employer illegally dumps waste into a river, threatening drinking water. Reporting it could put your well-paid job at risk. Would you report the dumping or stay silent? Explain why.",
+    "opening_question_en": "Your employer illegally dumps waste into a river, threatening drinking water. Reporting it could put your well-paid job at risk. Would you report the dumping or stay silent? Explain why.",
+    "opening_question_es": "Tu empresa vierte residuos ilegalmente en un río, poniendo en peligro el agua potable. Denunciarlo podría poner en riesgo tu empleo, que está bien remunerado. ¿Denunciarías el vertido o guardarías silencio? Explica por qué.",
+    "closing_question": "Is there anything else you'd like to add before we finish?",
+    "closing_question_en": "Is there anything else you'd like to add before we finish?",
+    "closing_question_es": "¿Hay algo más que te gustaría añadir antes de terminar?",
+    "interviewer_persona": "friendly and curious",
+    "extra_instructions": ""
+  }
+}
